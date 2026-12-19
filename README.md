@@ -77,16 +77,47 @@ Integration tests start an isolated MongoDB instance with mongodb-memory-server.
 
 ## AI development experience
 
-The implementation and automated checks were prepared with Codex assistance. Code0-specific development activities for this application are still pending. Complete the following in the Code0 VS Code extension and replace each entry with the actual response, independent verification and outcome before submitting.
+Four Code0 chat reviews informed the following verification and follow-up work. The reviews inspected source without editing it.
 
-| Activity | Suggested Code0 request | Verify | Outcome |
-| --- | --- | --- | --- |
-| API review | Review release creation validation and duplicate handling. | Check validation.js, the version index and HTTP tests. | Pending |
-| Data review | Trace how check updates affect readiness. | Follow the atomic update and presentRelease(). | Pending |
-| UI review | Review error handling in the create dialog. | Inspect the dialog and reproduce a duplicate version. | Pending |
-| Test review | Identify missing edge cases in the release API tests. | Inspect assertions and run npm test. | Pending |
+### 1. API review
 
-For each activity, record how Code0 helped, which files or behavior you checked and what changed or was confirmed. Keep the actual results and any limitations.
+**Request:** Review release creation, validation and duplicate versions.
+
+**Code0 helped:** It traced POST /api/releases through input validation, version normalization, default checks and the unique MongoDB index. It identified the 409 response for a duplicate.
+
+**Independent verification:** I checked server/validation.js, server/routes/releases.js, server/models/Release.js, server/app.js and the duplicate-version test.
+
+**Outcome:** The source confirmed the flow. The duplicate message now tells the user to enter a different version, and the test asserts the response body.
+
+### 2. Data flow review
+
+**Request:** Trace a check update from the UI through MongoDB to the readiness badge.
+
+**Code0 helped:** It identified the atomic nested-check update and explained that readiness is calculated from check statuses in presentRelease().
+
+**Independent verification:** I followed client/src/main.jsx, client/src/api.js, server/routes/releases.js and server/models/Release.js. The integration test checks blocked and ready transitions.
+
+**Outcome:** A failed check takes precedence over pending checks. All checks must pass for readiness.
+
+### 3. UI error review
+
+**Request:** Review the create dialog when a duplicate version is rejected.
+
+**Code0 helped:** It traced the 409 error to the dialog and suggested a more actionable message beside the version field with focus on that field.
+
+**Independent verification:** I inspected the API error handling and create dialog, and checked the duplicate response in the API tests.
+
+**Outcome:** The follow-up change adds field-level feedback, an accessible error association and focus on the version input.
+
+### 4. Test review
+
+**Request:** Review API test coverage and identify missing edge cases.
+
+**Code0 helped:** It identified independent validation boundaries, unknown IDs, note persistence, custom-check limits, error bodies and list ordering as useful additions.
+
+**Independent verification:** I reviewed server/test/releases.test.js and ran npm test against an isolated MongoDB instance.
+
+**Outcome:** Tests were expanded to cover those cases. The expanded suite passes, and the production build succeeds.
 
 ## Limitations
 

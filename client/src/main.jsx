@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api } from './api.js';
 import './styles.css';
@@ -35,17 +35,21 @@ function CheckRow({ check, busy, onSave }) {
   </form>;
 }
 
-function CreateDialog({ onClose, onCreate, busy, error }) {
+function CreateDialog({ onClose, onCreate, onEdit, busy, error }) {
   const [name, setName] = useState(''); const [version, setVersion] = useState('');
+  const versionRef = useRef(null);
+  const duplicate = error.startsWith('That version already exists.');
+  useEffect(() => { if (duplicate) versionRef.current?.focus(); }, [duplicate]);
   useEffect(() => { const handler = e => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', handler); return () => window.removeEventListener('keydown', handler); }, [onClose]);
   return <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
     <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
       <div className="eyebrow">NEW RELEASE</div><h2 id="dialog-title">Create a release</h2>
       <p>Start with three standard verification checks.</p>
-      {error && <div className="error" role="alert">{error}</div>}
+      {error && !duplicate && <div className="error" role="alert">{error}</div>}
       <form onSubmit={e => { e.preventDefault(); onCreate({ name, version }); }}>
         <label>Release name<input autoFocus required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Checkout service"/></label>
-        <label>Version tag<input required maxLength={40} value={version} onChange={e => setVersion(e.target.value)} placeholder="v1.2.0"/></label>
+        <label>Version tag<input ref={versionRef} required maxLength={40} value={version} onChange={e => { setVersion(e.target.value); onEdit(); }} placeholder="v1.2.0" aria-invalid={duplicate || undefined} aria-describedby={duplicate ? 'version-error' : undefined}/></label>
+        {duplicate && <div className="field-error" id="version-error" role="alert">{error}</div>}
         <div className="actions"><button type="button" className="secondary" onClick={onClose} disabled={busy}>Cancel</button><button className="primary" disabled={busy}>Create release</button></div>
       </form>
     </section>
@@ -104,7 +108,7 @@ function App() {
         </> : <div className="empty"><span className="empty-icon"><Icon name="layers" size={28}/></span><h2>No release selected</h2><p>Create a release to start tracking its checks.</p><button className="primary" onClick={() => setDialog(true)}>Create release</button></div>}</section>
       </div>}
     </main>
-    {dialog && <CreateDialog onClose={() => !busy && setDialog(false)} onCreate={create} busy={busy} error={error}/>}
+    {dialog && <CreateDialog onClose={() => !busy && setDialog(false)} onCreate={create} onEdit={() => setError('')} busy={busy} error={error}/>}
   </>;
 }
 
